@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Cyber AI MCP</title>
+  <style>
+    body {
+      background: #0f172a;
+      color: #00ffcc;
+      font-family: monospace;
+      text-align: center;
+    }
+    button {
+      padding: 10px;
+      background: #00ffcc;
+      border: none;
+      cursor: pointer;
+    }
+    pre {
+      text-align: left;
+      margin: 20px;
+      padding: 10px;
+      background: #020617;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🛡️ AI Cyber Threat Analyzer</h1>
+
+  <input type="file" id="fileInput" />
+  <br><br>
+  <button onclick="uploadFile()">Analyze Logs</button>
+
+  <h2>🚨 Alerts:</h2>
+  <pre id="alerts"></pre>
+
+  <h2>🧠 AI Analysis:</h2>
+  <pre id="output"></pre>
+
+  <script>
+    async function uploadFile() {
+      const file = document.getElementById("fileInput").files[0];
+      const formData = new FormData();
+      formData.append("file", file);
+
+      document.getElementById("output").innerText = "Analyzing...";
+
+      const res = await fetch("/analyze", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+
+      document.getElementById("alerts").innerText = data.alerts.join("\n");
+      document.getElementById("output").innerText = data.analysis;
+    }
+  </script>
+
+</body>
+</html>
