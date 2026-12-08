@@ -15,11 +15,25 @@ app.use(express.static("public"));
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 // File upload setup
-const upload = multer({ dest: "uploads/" });
+// Cap upload size so a single request cannot exhaust memory or disk
+// (the whole file is read into memory below).
+const upload = multer({ dest: "uploads/", limits: { fileSize: 2 * 1024 * 1024, files: 1 } });
 
 // 🚀 MCP CYBER FLOW
-app.post("/analyze", upload.single("file"), async (req, res) => {
+const singleUpload = (req, res, next) =>
+  upload.single("file")(req, res, (err) => {
+    if (err) {
+      const tooLarge = err.code === "LIMIT_FILE_SIZE";
+      return res.status(tooLarge ? 413 : 400).json({ error: tooLarge ? "File too large (max 2 MB)." : "Invalid upload." });
+    }
+    next();
+  });
+
+app.post("/analyze", singleUpload, async (req, res) => {
   try {
+    if (!req.file) {
+      return res.status(400).json({ error: "No file uploaded." });
+    }
     const logData = fs.readFileSync(req.file.path, "utf-8");
 
     // 🔍 BASIC RULE-BASED DETECTION
@@ -78,7 +92,8 @@ ${alerts.join("\n") || "None"}`,
     if (err.status === 429) {
       return res.status(429).json({ error: "Rate limit reached. Please wait a moment and try again." });
     }
-    res.status(500).json({ error: err.message });
+    // Do not echo internal error details to the client
+    res.status(500).json({ error: "Analysis failed." });
   }
 });
 
